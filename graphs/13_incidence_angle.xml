@@ -1,0 +1,27 @@
+<graph id="incidence_angle">
+  <version>1.0</version>
+  <!-- 화소별 입사각 GeoTIFF. LOS → 수직성분 근사(vert = LOS / cos θ)에 쓴다.
+       ★ 장면 중앙값 하나로 나누면 근거리/원거리에서 수 %의 편향이 생긴다.
+         화소별 입사각을 쓰기 위해 이 그래프를 따로 돌린다.
+       ★ 12번 그래프와 같은 pixelSpacing·투영을 써야 격자가 맞는다. -->
+  <node id="read"><operator>Read</operator><sources/><parameters><file>${input}</file></parameters></node>
+  <node id="tc">
+    <operator>Terrain-Correction</operator>
+    <sources><sourceProduct refid="read"/></sources>
+    <parameters>
+      <demName>${dem}</demName>
+      <demResamplingMethod>BILINEAR_INTERPOLATION</demResamplingMethod>
+      <imgResamplingMethod>BILINEAR_INTERPOLATION</imgResamplingMethod>
+      <pixelSpacingInMeter>${pixelSpacing}</pixelSpacingInMeter>
+      <mapProjection>WGS84(DD)</mapProjection>
+      <nodataValueAtSea>false</nodataValueAtSea>
+      <saveIncidenceAngleFromEllipsoid>true</saveIncidenceAngleFromEllipsoid>
+      <saveSelectedSourceBand>false</saveSelectedSourceBand>
+    </parameters>
+  </node>
+  <node id="write">
+    <operator>Write</operator>
+    <sources><sourceProduct refid="tc"/></sources>
+    <parameters><file>${output}</file><formatName>GeoTIFF</formatName></parameters>
+  </node>
+</graph>

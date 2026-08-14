@@ -1,0 +1,39 @@
+<graph id="displacement_tc">
+  <version>1.0</version>
+  <!-- 언래핑 결과 되읽기 → LOS 변위(m) → 지형보정 → GeoTIFF
+       SnaphuImport 는 원본(감김) 제품과 언래핑 제품 둘 다를 소스로 받는다. 순서 고정. -->
+  <node id="read-wrapped"><operator>Read</operator><sources/><parameters><file>${wrapped}</file></parameters></node>
+  <node id="read-unwrapped"><operator>Read</operator><sources/><parameters><file>${unwrapped}</file></parameters></node>
+
+  <node id="snaphu-import">
+    <operator>SnaphuImport</operator>
+    <sources>
+      <sourceProduct refid="read-wrapped"/>
+      <sourceProduct.1 refid="read-unwrapped"/>
+    </sources>
+    <parameters><doNotKeepWrapped>true</doNotKeepWrapped></parameters>
+  </node>
+  <node id="p2d">
+    <operator>PhaseToDisplacement</operator>
+    <sources><sourceProduct refid="snaphu-import"/></sources>
+    <parameters/>
+  </node>
+  <node id="tc">
+    <operator>Terrain-Correction</operator>
+    <sources><sourceProduct refid="p2d"/></sources>
+    <parameters>
+      <demName>${dem}</demName>
+      <demResamplingMethod>BILINEAR_INTERPOLATION</demResamplingMethod>
+      <imgResamplingMethod>BILINEAR_INTERPOLATION</imgResamplingMethod>
+      <pixelSpacingInMeter>${pixelSpacing}</pixelSpacingInMeter>
+      <mapProjection>WGS84(DD)</mapProjection>
+      <nodataValueAtSea>false</nodataValueAtSea>
+      <saveSelectedSourceBand>true</saveSelectedSourceBand>
+    </parameters>
+  </node>
+  <node id="write">
+    <operator>Write</operator>
+    <sources><sourceProduct refid="tc"/></sources>
+    <parameters><file>${output}</file><formatName>GeoTIFF</formatName></parameters>
+  </node>
+</graph>

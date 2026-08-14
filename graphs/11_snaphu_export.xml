@@ -1,0 +1,22 @@
+<graph id="snaphu_export">
+  <version>1.0</version>
+  <!-- 언래핑 입력 만들기. 산출 폴더에 snaphu.conf 와 대상 밴드 원시파일이 생기고,
+       그 conf 안의 커맨드라인을 그대로 실행하면 snaphu 가 돈다.
+       타일 수는 영상 크기와 코어 수에 맞춰 호출측에서 넘긴다. -->
+  <node id="read"><operator>Read</operator><sources/><parameters><file>${input}</file></parameters></node>
+  <node id="export">
+    <operator>SnaphuExport</operator>
+    <sources><sourceProduct refid="read"/></sources>
+    <parameters>
+      <targetFolder>${targetFolder}</targetFolder>
+      <statCostMode>DEFO</statCostMode>
+      <initMethod>MCF</initMethod>
+      <numberOfTileRows>${tileRows}</numberOfTileRows>
+      <numberOfTileCols>${tileCols}</numberOfTileCols>
+      <numberOfProcessors>${nproc}</numberOfProcessors>
+      <rowOverlap>200</rowOverlap>
+      <colOverlap>200</colOverlap>
+      <tileCostThreshold>500</tileCostThreshold>
+    </parameters>
+  </node>
+</graph>

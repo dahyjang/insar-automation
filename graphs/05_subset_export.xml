@@ -1,0 +1,41 @@
+<graph id="subset_export">
+  <version>1.0</version>
+  <!-- subswath 1개판: 04번에서 TOPSAR-Merge 두 노드만 제거한 것.
+       coreg/ifg 는 이미 subswath별로 deburst 를 마쳤으므로 병합할 대상이 없다. -->
+  <node id="r-coreg"><operator>Read</operator><sources/><parameters><file>${coreg}</file></parameters></node>
+  <node id="r-ifg"><operator>Read</operator><sources/><parameters><file>${ifg}</file></parameters></node>
+
+  <node id="sub-coreg">
+    <operator>Subset</operator>
+    <sources><sourceProduct refid="r-coreg"/></sources>
+    <parameters><region>${region}</region><copyMetadata>true</copyMetadata></parameters>
+  </node>
+
+  <node id="tpr">
+    <operator>TopoPhaseRemoval</operator>
+    <sources><sourceProduct refid="r-ifg"/></sources>
+    <parameters>
+      <demName>${dem}</demName>
+      <outputTopoPhaseBand>false</outputTopoPhaseBand>
+      <outputElevationBand>true</outputElevationBand>
+      <outputLatLonBands>true</outputLatLonBands>
+    </parameters>
+  </node>
+  <node id="sub-ifg">
+    <operator>Subset</operator>
+    <sources><sourceProduct refid="tpr"/></sources>
+    <parameters><region>${region}</region><copyMetadata>true</copyMetadata></parameters>
+  </node>
+
+  <node id="export">
+    <operator>StampsExport</operator>
+    <sources>
+      <sourceProduct refid="sub-coreg"/>
+      <sourceProduct.1 refid="sub-ifg"/>
+    </sources>
+    <parameters>
+      <targetFolder>${targetFolder}</targetFolder>
+      <psiFormat>true</psiFormat>
+    </parameters>
+  </node>
+</graph>

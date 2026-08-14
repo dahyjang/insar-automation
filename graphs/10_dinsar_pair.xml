@@ -1,0 +1,103 @@
+<graph id="dinsar_pair">
+  <version>1.0</version>
+  <!-- 두 장짜리 차분간섭(DInSAR) 1단계 — SLC 두 장 → 필터링된 감김위상 + coherence
+       Split/Orbit → Back-Geocoding → ESD → Interferogram(coherence 포함)
+       → Deburst → TopoPhaseRemoval → GoldsteinPhaseFiltering
+       PS-InSAR 체인과 달리 coherence 를 남긴다 — 뒤의 언래핑 마스킹에 쓴다. -->
+  <node id="read-m"><operator>Read</operator><sources/><parameters><file>${master}</file></parameters></node>
+  <node id="read-s"><operator>Read</operator><sources/><parameters><file>${slave}</file></parameters></node>
+
+  <node id="split-m">
+    <operator>TOPSAR-Split</operator>
+    <sources><sourceProduct refid="read-m"/></sources>
+    <parameters>
+      <subswath>${subswath}</subswath>
+      <selectedPolarisations>${pol}</selectedPolarisations>
+      <wktAoi>${wktAoi}</wktAoi>
+    </parameters>
+  </node>
+  <node id="split-s">
+    <operator>TOPSAR-Split</operator>
+    <sources><sourceProduct refid="read-s"/></sources>
+    <parameters>
+      <subswath>${subswath}</subswath>
+      <selectedPolarisations>${pol}</selectedPolarisations>
+      <wktAoi>${wktAoi}</wktAoi>
+    </parameters>
+  </node>
+  <node id="orb-m">
+    <operator>Apply-Orbit-File</operator>
+    <sources><sourceProduct refid="split-m"/></sources>
+    <parameters>
+      <orbitType>Sentinel Precise (Auto Download)</orbitType>
+      <polyDegree>3</polyDegree>
+      <continueOnFail>false</continueOnFail>
+    </parameters>
+  </node>
+  <node id="orb-s">
+    <operator>Apply-Orbit-File</operator>
+    <sources><sourceProduct refid="split-s"/></sources>
+    <parameters>
+      <orbitType>Sentinel Precise (Auto Download)</orbitType>
+      <polyDegree>3</polyDegree>
+      <continueOnFail>false</continueOnFail>
+    </parameters>
+  </node>
+
+  <node id="bgc">
+    <operator>Back-Geocoding</operator>
+    <sources><sourceProduct refid="orb-m"/><sourceProduct.1 refid="orb-s"/></sources>
+    <parameters>
+      <demName>${dem}</demName>
+      <demResamplingMethod>BICUBIC_INTERPOLATION</demResamplingMethod>
+      <resamplingType>BISINC_5_POINT_INTERPOLATION</resamplingType>
+      <maskOutAreaWithoutElevation>false</maskOutAreaWithoutElevation>
+      <outputDerampDemodPhase>false</outputDerampDemodPhase>
+    </parameters>
+  </node>
+  <node id="esd">
+    <operator>Enhanced-Spectral-Diversity</operator>
+    <sources><sourceProduct refid="bgc"/></sources>
+    <parameters/>
+  </node>
+
+  <node id="ifg">
+    <operator>Interferogram</operator>
+    <sources><sourceProduct refid="esd"/></sources>
+    <parameters>
+      <subtractFlatEarthPhase>true</subtractFlatEarthPhase>
+      <subtractTopographicPhase>false</subtractTopographicPhase>
+      <includeCoherence>true</includeCoherence>
+      <squarePixel>true</squarePixel>
+    </parameters>
+  </node>
+  <node id="deb">
+    <operator>TOPSAR-Deburst</operator>
+    <sources><sourceProduct refid="ifg"/></sources>
+    <parameters/>
+  </node>
+  <node id="tpr">
+    <operator>TopoPhaseRemoval</operator>
+    <sources><sourceProduct refid="deb"/></sources>
+    <parameters>
+      <demName>${dem}</demName>
+      <outputTopoPhaseBand>false</outputTopoPhaseBand>
+      <outputElevationBand>false</outputElevationBand>
+    </parameters>
+  </node>
+  <node id="goldstein">
+    <operator>GoldsteinPhaseFiltering</operator>
+    <sources><sourceProduct refid="tpr"/></sources>
+    <parameters>
+      <alpha>${goldsteinAlpha}</alpha>
+      <FFTSizeString>64</FFTSizeString>
+      <windowSizeString>3</windowSizeString>
+      <useCoherenceMask>false</useCoherenceMask>
+    </parameters>
+  </node>
+  <node id="write">
+    <operator>Write</operator>
+    <sources><sourceProduct refid="goldstein"/></sources>
+    <parameters><file>${output}</file><formatName>BEAM-DIMAP</formatName></parameters>
+  </node>
+</graph>

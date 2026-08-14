@@ -1,0 +1,57 @@
+<graph id="merge_subset_export">
+  <version>1.0</version>
+  <!-- subswath 2개판: TOPSAR-Merge → (간섭도만) TopoPhaseRemoval → Subset → StampsExport
+
+       ★ region 은 마스터 격자 기준 고정 픽셀범위 "x,y,width,height" 이며
+         스택의 모든 쌍이 같은 값을 써야 한다. geoRegion 을 같이 주면
+         geoRegion 이 우선하므로 이 그래프에는 아예 두지 않았다.
+       ★ region 값은 스택마다 새로 구한다 → python/compute_subset_region.py -->
+  <node id="r-coregA"><operator>Read</operator><sources/><parameters><file>${coregA}</file></parameters></node>
+  <node id="r-coregB"><operator>Read</operator><sources/><parameters><file>${coregB}</file></parameters></node>
+  <node id="r-ifgA"><operator>Read</operator><sources/><parameters><file>${ifgA}</file></parameters></node>
+  <node id="r-ifgB"><operator>Read</operator><sources/><parameters><file>${ifgB}</file></parameters></node>
+
+  <node id="merge-coreg">
+    <operator>TOPSAR-Merge</operator>
+    <sources><sourceProduct refid="r-coregA"/><sourceProduct.1 refid="r-coregB"/></sources>
+    <parameters><selectedPolarisations>${pol}</selectedPolarisations></parameters>
+  </node>
+  <node id="sub-coreg">
+    <operator>Subset</operator>
+    <sources><sourceProduct refid="merge-coreg"/></sources>
+    <parameters><region>${region}</region><copyMetadata>true</copyMetadata></parameters>
+  </node>
+
+  <node id="merge-ifg">
+    <operator>TOPSAR-Merge</operator>
+    <sources><sourceProduct refid="r-ifgA"/><sourceProduct.1 refid="r-ifgB"/></sources>
+    <parameters><selectedPolarisations>${pol}</selectedPolarisations></parameters>
+  </node>
+  <node id="tpr">
+    <operator>TopoPhaseRemoval</operator>
+    <sources><sourceProduct refid="merge-ifg"/></sources>
+    <parameters>
+      <demName>${dem}</demName>
+      <outputTopoPhaseBand>false</outputTopoPhaseBand>
+      <outputElevationBand>true</outputElevationBand>
+      <outputLatLonBands>true</outputLatLonBands>
+    </parameters>
+  </node>
+  <node id="sub-ifg">
+    <operator>Subset</operator>
+    <sources><sourceProduct refid="tpr"/></sources>
+    <parameters><region>${region}</region><copyMetadata>true</copyMetadata></parameters>
+  </node>
+
+  <node id="export">
+    <operator>StampsExport</operator>
+    <sources>
+      <sourceProduct refid="sub-coreg"/>
+      <sourceProduct.1 refid="sub-ifg"/>
+    </sources>
+    <parameters>
+      <targetFolder>${targetFolder}</targetFolder>
+      <psiFormat>true</psiFormat>
+    </parameters>
+  </node>
+</graph>

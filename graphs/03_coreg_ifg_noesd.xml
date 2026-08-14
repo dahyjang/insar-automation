@@ -1,0 +1,61 @@
+<graph id="coreg_ifg_noesd">
+  <version>1.0</version>
+  <!-- 02_coreg_ifg.xml 에서 Enhanced-Spectral-Diversity 만 뺀 판.
+       단일 버스트 스택 전용이다.
+
+       왜 필요한가 — ESD는 인접 버스트가 겹치는 띠에서 방위 오정합을 재는데,
+       버스트가 하나뿐이면 그 띠가 존재하지 않는다. SNAP은 이때 오류를 내지 않고
+       보정량을 전 화소 0으로 채운 뒤 "성공"으로 종료한다. 로그만 보면 알 수 없다.
+
+       판정법 — split 산출 .dim 의 NROWS 가 annotation 의 linesPerBurst 수준이면
+       단일 버스트다 (python/verify_dimap.py 가 NROWS 를 찍어준다). -->
+  <node id="read-m"><operator>Read</operator><sources/><parameters><file>${master}</file></parameters></node>
+  <node id="read-s"><operator>Read</operator><sources/><parameters><file>${slave}</file></parameters></node>
+
+  <node id="bgc">
+    <operator>Back-Geocoding</operator>
+    <sources>
+      <sourceProduct refid="read-m"/>
+      <sourceProduct.1 refid="read-s"/>
+    </sources>
+    <parameters>
+      <demName>${dem}</demName>
+      <demResamplingMethod>BICUBIC_INTERPOLATION</demResamplingMethod>
+      <resamplingType>BISINC_5_POINT_INTERPOLATION</resamplingType>
+      <maskOutAreaWithoutElevation>false</maskOutAreaWithoutElevation>
+      <outputDerampDemodPhase>false</outputDerampDemodPhase>
+    </parameters>
+  </node>
+
+  <node id="deb-coreg">
+    <operator>TOPSAR-Deburst</operator>
+    <sources><sourceProduct refid="bgc"/></sources>
+    <parameters/>
+  </node>
+  <node id="write-coreg">
+    <operator>Write</operator>
+    <sources><sourceProduct refid="deb-coreg"/></sources>
+    <parameters><file>${coregOut}</file><formatName>BEAM-DIMAP</formatName></parameters>
+  </node>
+
+  <node id="ifg">
+    <operator>Interferogram</operator>
+    <sources><sourceProduct refid="bgc"/></sources>
+    <parameters>
+      <subtractFlatEarthPhase>true</subtractFlatEarthPhase>
+      <subtractTopographicPhase>false</subtractTopographicPhase>
+      <includeCoherence>false</includeCoherence>
+      <squarePixel>true</squarePixel>
+    </parameters>
+  </node>
+  <node id="deb-ifg">
+    <operator>TOPSAR-Deburst</operator>
+    <sources><sourceProduct refid="ifg"/></sources>
+    <parameters/>
+  </node>
+  <node id="write-ifg">
+    <operator>Write</operator>
+    <sources><sourceProduct refid="deb-ifg"/></sources>
+    <parameters><file>${ifgOut}</file><formatName>BEAM-DIMAP</formatName></parameters>
+  </node>
+</graph>

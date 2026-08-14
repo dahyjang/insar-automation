@@ -1,0 +1,64 @@
+<graph id="coreg_ifg">
+  <version>1.0</version>
+  <!-- subswath 하나에 대한 master-slave 정합 + 간섭도.
+       출력 2개: coreg(정합 SLC, deburst) / ifg(간섭도, deburst)
+       TopoPhaseRemoval은 여기서 하지 않는다 — multi-IW 병합 후 1회만 수행한다. -->
+  <node id="read-m"><operator>Read</operator><sources/><parameters><file>${master}</file></parameters></node>
+  <node id="read-s"><operator>Read</operator><sources/><parameters><file>${slave}</file></parameters></node>
+
+  <node id="bgc">
+    <operator>Back-Geocoding</operator>
+    <sources>
+      <sourceProduct refid="read-m"/>
+      <sourceProduct.1 refid="read-s"/>
+    </sources>
+    <parameters>
+      <demName>${dem}</demName>
+      <demResamplingMethod>BICUBIC_INTERPOLATION</demResamplingMethod>
+      <resamplingType>BISINC_5_POINT_INTERPOLATION</resamplingType>
+      <maskOutAreaWithoutElevation>false</maskOutAreaWithoutElevation>
+      <outputDerampDemodPhase>false</outputDerampDemodPhase>
+    </parameters>
+  </node>
+
+  <!-- ESD: 버스트 중첩대에서 방위 오정합을 추정한다.
+       ★ 마스터가 단일 버스트면 중첩대가 없어 추정이 성립하지 않는데도
+         오류 없이 진행된다. 그 경우 03_coreg_ifg_noesd.xml 을 쓸 것. -->
+  <node id="esd">
+    <operator>Enhanced-Spectral-Diversity</operator>
+    <sources><sourceProduct refid="bgc"/></sources>
+    <parameters/>
+  </node>
+
+  <node id="deb-coreg">
+    <operator>TOPSAR-Deburst</operator>
+    <sources><sourceProduct refid="esd"/></sources>
+    <parameters/>
+  </node>
+  <node id="write-coreg">
+    <operator>Write</operator>
+    <sources><sourceProduct refid="deb-coreg"/></sources>
+    <parameters><file>${coregOut}</file><formatName>BEAM-DIMAP</formatName></parameters>
+  </node>
+
+  <node id="ifg">
+    <operator>Interferogram</operator>
+    <sources><sourceProduct refid="esd"/></sources>
+    <parameters>
+      <subtractFlatEarthPhase>true</subtractFlatEarthPhase>
+      <subtractTopographicPhase>false</subtractTopographicPhase>
+      <includeCoherence>false</includeCoherence>
+      <squarePixel>true</squarePixel>
+    </parameters>
+  </node>
+  <node id="deb-ifg">
+    <operator>TOPSAR-Deburst</operator>
+    <sources><sourceProduct refid="ifg"/></sources>
+    <parameters/>
+  </node>
+  <node id="write-ifg">
+    <operator>Write</operator>
+    <sources><sourceProduct refid="deb-ifg"/></sources>
+    <parameters><file>${ifgOut}</file><formatName>BEAM-DIMAP</formatName></parameters>
+  </node>
+</graph>

@@ -1,0 +1,35 @@
+<graph id="split_orbit">
+  <version>1.0</version>
+  <!-- 단일 SLC → 대상 subswath만 잘라내고 정밀궤도를 붙인다.
+       AOI(wktAoi)는 "AOI를 덮는 버스트"를 고르는 데만 쓰인다 — 픽셀 단위로 자르지 않는다. -->
+  <node id="read">
+    <operator>Read</operator>
+    <sources/>
+    <parameters><file>${input}</file></parameters>
+  </node>
+  <node id="split">
+    <operator>TOPSAR-Split</operator>
+    <sources><sourceProduct refid="read"/></sources>
+    <parameters>
+      <subswath>${subswath}</subswath>
+      <selectedPolarisations>${pol}</selectedPolarisations>
+      <wktAoi>${wktAoi}</wktAoi>
+    </parameters>
+  </node>
+  <node id="orbit">
+    <operator>Apply-Orbit-File</operator>
+    <sources><sourceProduct refid="split"/></sources>
+    <parameters>
+      <orbitType>Sentinel Precise (Auto Download)</orbitType>
+      <polyDegree>3</polyDegree>
+      <!-- false: 정밀궤도를 못 받으면 실패시킨다. true로 두면 부정확한 궤도로
+           조용히 계속 진행해 스택 전체가 미세하게 틀어진다. -->
+      <continueOnFail>false</continueOnFail>
+    </parameters>
+  </node>
+  <node id="write">
+    <operator>Write</operator>
+    <sources><sourceProduct refid="orbit"/></sources>
+    <parameters><file>${output}</file><formatName>BEAM-DIMAP</formatName></parameters>
+  </node>
+</graph>
