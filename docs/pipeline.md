@@ -29,7 +29,7 @@
 
 **PS-InSAR** 는 수십~수백 장을 겹쳐 시간 내내 안정적으로 반사하는 점만 골라 시계열을 만든다.
 대기는 시간에 무작위이므로 통계로 걷힌다. 대신 장면 수와 계산량이 훨씬 크다.
-→ [psinsar-workflow](https://github.com/dahyjang/psinsar-workflow)
+→ [psinsar-automation](https://github.com/dahyjang/psinsar-automation)
 
 ---
 

@@ -10,7 +10,7 @@
 > 대상마다 다르고 실측으로 정해야 하므로 포함하지 않았다. 모든 설정값은 비어 있고,
 > 채우지 않으면 실행이 시작되지 않는다.
 >
-> PS-InSAR(시계열) 쪽 자동화는 별도 저장소 → **[psinsar-workflow](https://github.com/dahyjang/psinsar-workflow)**
+> PS-InSAR(시계열) 쪽 자동화는 별도 저장소 → **[psinsar-automation](https://github.com/dahyjang/psinsar-automation)**
 
 ---
 
